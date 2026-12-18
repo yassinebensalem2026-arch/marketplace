@@ -1,0 +1,32 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: postgres}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - name: Dépendances
+        run: |
+          pip install -e libs/market_common pytest pytest-asyncio mongomock httpx pyyaml jsonschema
+          for s in auth inventory payments catalog orders dashboard; do pip install -r services/$s/requirements.txt; done
+          pip install -r lakehouse/requirements.txt
+      - name: Base de test (schéma + rôles)
+        run: PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=postgres ./scripts/init_test_db.sh
+      - name: Tests
+        run: python -m pytest services tests lakehouse -q
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && docker compose config -q
+      - run: docker compose build

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Market — Console</title>
+<style>
+  :root {
+    --accent: #2563EB; --ink: #1A1D23; --mut: #6B7280; --line: #E2E4E9; --bg: #F7F6F3; --card: #FFFFFF;
+    --side: #12151C; --ok: #16A34A; --warn: #B45309; --bad: #B91C1C;
+    --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --head: 'Space Grotesk', var(--sans);
+    --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #EDEBE6; font-family: var(--sans); color: var(--ink); min-height: 100vh; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; max-width: 1440px; margin: 0 auto; background: var(--bg); }
+  .side { background: var(--side); color: #E7E9EE; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; position: sticky; top: 0; height: 100vh; }
+  .brand { font-family: var(--head); font-size: 20px; font-weight: 600; color: #fff; padding: 0 8px; }
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #9CA3AF; cursor: pointer; }
+  .nav button:hover { background: #181D28; }
+  .nav button.on { background: #1C2230; color: #7FA6FF; }
+  .nav button:focus-visible { outline: 2px solid #7FA6FF; }
+  .lock { font-size: 11px; color: #6B7280; }
+  .side-foot { margin-top: auto; font-size: 11px; line-height: 1.5; color: #6B7280; border-top: 1px solid #262B36; padding-top: 14px; }
+
+  .main { padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .title { font-family: var(--head); font-size: 22px; font-weight: 600; margin: 0; }
+  .sub { font-size: 13px; color: var(--mut); margin-top: 4px; }
+  .who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .who label { font-size: 12px; color: var(--mut); }
+  .who select { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 10px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 500; color: var(--ok); }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }
+  .card h2 { font-family: var(--head); font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+  .grid { display: grid; gap: 16px; }
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .two { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .kpi { all: unset; box-sizing: border-box; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
+  .kpi.sel { border: 2px solid var(--accent); padding: 15px 17px; }
+  .kpi:focus-visible { outline: 2px solid var(--accent); }
+  .kpi .l { font-size: 13px; color: var(--mut); }
+  .kpi .v { font-family: var(--mono); font-size: 26px; font-weight: 600; transition: color .3s; }
+  .kpi .d { font-size: 12px; font-weight: 500; }
+  .detail { font-size: 13px; color: #374151; background: #F3F4F6; border-radius: 8px; padding: 10px 12px; }
+
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; font-size: 12px; font-weight: 500; color: var(--mut); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .tbl td { padding: 11px 8px; border-bottom: 1px solid #F1F2F4; vertical-align: middle; }
+  .tbl tr.sel td { background: #F3F4F6; }
+  .tbl tr[data-act] { cursor: pointer; }
+  .tbl tr[data-act]:hover td { background: #FAFAFA; }
+  .mono { font-family: var(--mono); }
+  .scroll { overflow-x: auto; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .p-ok { background: #DCFCE7; color: #15803D; } .p-bad { background: #FEE2E2; color: var(--bad); }
+  .p-warn { background: #FEF3C7; color: var(--warn); } .p-info { background: #DBEAFE; color: #1D4ED8; } .p-grey { background: #E5E7EB; color: #374151; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; flex-shrink: 0; }
+
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 130px; }
+  .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; font-size: 10px; color: #9CA3AF; }
+  .bar b { display: block; width: 100%; max-width: 28px; background: #DCE3F5; border-radius: 4px 4px 0 0; transition: height .4s; }
+  .bar.peak b { background: var(--accent); } .bar.peak { color: var(--ink); font-weight: 600; }
+  .track { background: #EEF0F3; border-radius: 999px; height: 10px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 999px; transition: width .4s; }
+  .list { display: flex; flex-direction: column; gap: 4px; }
+  .list .it { display: flex; gap: 10px; padding: 8px; border-radius: 8px; font-size: 13px; align-items: flex-start; }
+  .list .it small { display: block; color: #9CA3AF; font-size: 11px; margin-top: 2px; }
+
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 500; }
+  .btn:hover { background: #F9FAFB; }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.pri:hover { filter: brightness(.93); }
+  .btn.dng { color: var(--bad); border-color: #FECACA; }
+  .btn.sm { padding: 5px 10px; font-size: 12px; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .space { justify-content: space-between; }
+  .tools input[type=search] { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 200px; flex: 1; background: #fff; }
+  .tools select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .prod { background: #FAFAF9; border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .prod.off { opacity: .6; }
+  .prod h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .prod .c { font-size: 12px; color: var(--mut); }
+  .prod .pr { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+
+  .note { font-size: 12px; color: var(--mut); background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 8px; padding: 8px 12px; }
+  .toast { position: fixed; right: 16px; bottom: 16px; background: #111827; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 30; }
+  .toast.err { background: #991B1B; }
+  .back { position: fixed; inset: 0; background: rgba(17,24,39,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+  .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 480px; max-height: 92vh; overflow: auto; padding: 22px; }
+  .modal h2 { font-family: var(--head); margin: 0 0 14px; font-size: 18px; }
+  .f { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .f label { font-size: 13px; font-weight: 500; }
+  .f input, .f select, .f textarea { border: 1px solid #D1D5DB; border-radius: 8px; padding: 9px 10px; background: #fff; width: 100%; }
+  .f input[aria-invalid=true], .f select[aria-invalid=true] { border-color: #DC2626; }
+  .f .e { color: var(--bad); font-size: 12px; min-height: 0; }
+  .f .h { color: var(--mut); font-size: 12px; }
+  .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .login { max-width: 380px; margin: 12vh auto; }
+
+  .tabbar { display: none; }
+  @media (max-width: 1000px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .two { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; height: auto; padding: 12px; gap: 8px; flex-direction: row; align-items: center; overflow-x: auto; }
+    .brand { padding: 0 8px 0 4px; }
+    .nav { flex-direction: row; }
+    .nav button { white-space: nowrap; }
+    .side-foot, .lock { display: none; }
+    .main { padding: 16px 16px 32px; }
+    .f2 { grid-template-columns: 1fr; }
+    .tools { flex-direction: column; align-items: stretch; }
+    .tools .row { width: 100%; }
+    .tools input[type=search] { min-width: 0; flex: 1 1 100%; }
+    .tools .btn.pri { width: 100%; }
+    .kpi .v { font-size: 22px; }
+  }
+  @media (max-width: 420px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+</style></head>
+<body><div id="root"></div><div id="toast-zone" aria-live="polite"></div>
+<script>
+const TABS = [
+  {id:'overview',label:"Vue d'ensemble",title:"Vue d'ensemble — temps réel",sub:'Chiffres calculés par Spark Streaming depuis Kafka'},
+  {id:'orders',label:'Commandes',title:'Commandes',sub:'Flux transactionnel — PostgreSQL (schéma orders), via le service Commandes'},
+  {id:'catalog',label:'Catalogue',title:'Catalogue produits',sub:'Store documentaire — MongoDB · CRUD via GraphQL'},
+  {id:'logistics',label:'Logistique',title:'Logistique & stocks',sub:'Kafka → Spark → alertes · Data lake (catalogue de données, qualité)'},
+  {id:'observability',label:'Observabilité',title:'Observabilité plateforme',sub:'Santé calculée depuis Prometheus (métriques réelles)'},
+  {id:'access',label:'Accès & rôles',title:'Accès & rôles',sub:'Service Auth — JWT, RBAC'}];
+const TAB_ROLES = {admin:['overview','orders','catalog','logistics','observability','access'], catalog_manager:['overview','catalog'],
+  analyst:['overview','orders','catalog','logistics','observability'], logistics:['overview','orders','catalog','logistics']};
+const MATRIX = [['Lire le catalogue',[1,1,1,1]],['Créer / modifier / supprimer un produit',[1,1,0,0]],['Lire les commandes',[1,0,1,1]],['Lire les entrepôts',[1,0,1,1]],
+  ['Modifier le stock',[1,0,0,1]],['Observabilité (santé des services)',[1,0,1,0]],['Gérer utilisateurs et rôles',[1,0,0,0]]];
+const STATUS = {pending:['En cours','info'],paid:['Payée','ok'],preparing:['En préparation','info'],delivered:['Livrée','grey'],payment_failed:['Paiement en échec','bad'],rejected:['Refusée (stock)','warn']};
+const EUR = n => (n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const S = {auth:null, tab:'overview', data:{}, err:{}, q:'', cat:'', showOff:false, modal:null, formErr:{}, kpi:'orders', busy:false, last:null};
+
+function toast(msg, err){ const z=$('#toast-zone'); z.innerHTML=`<div class="toast ${err?'err':''}" role="status">${esc(msg)}</div>`; clearTimeout(toast.t); toast.t=setTimeout(()=>z.innerHTML='',4000); }
+
+/* ---------- session : jeton d'accès 15 min, renouvelé avec le refresh token ---------- */
+const save = () => sessionStorage.setItem('auth', JSON.stringify(S.auth));
+try { S.auth = JSON.parse(sessionStorage.getItem('auth')||'null'); } catch(e){}
+function parseJwt(t){ try { return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); } catch(e){ return {}; } }
+async function refresh(){
+  if(!S.auth?.refresh_token) return false;
+  const r = await fetch('/v1/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.auth.refresh_token})});
+  if(!r.ok) return false;
+  S.auth = {...S.auth, ...(await r.json())}; save(); return true;
+}
+async function api(path, opts={}, retry=true){
+  const r = await fetch(path,{...opts,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.auth.access_token,...(opts.headers||{})}});
+  if(r.status===401 && retry && await refresh()) return api(path,opts,false);
+  if(r.status===401){ logout(); throw new Error('Session expirée'); }
+  return r;
+}
+async function json(path, opts){ const r = await api(path,opts); let b=null; try{ b = await r.json(); }catch(e){} if(!r.ok) throw Object.assign(new Error(b?.message||('HTTP '+r.status)),{status:r.status,body:b}); return b; }
+async function gql(query, variables){
+  const r = await api('/graphql',{method:'POST',body:JSON.stringify({query,variables})}); const b = await r.json();
+  if(b.errors) throw new Error(b.errors[0].message); return b.data;
+}
+function logout(){ S.auth=null; sessionStorage.removeItem('auth'); S.data={}; render(); }
+const role = () => S.auth?.roles?.[0];
+const has = (...r) => (S.auth?.roles||[]).some(x=>r.includes(x));
+
+/* ---------- chargement des données réelles, par onglet ---------- */
+const LOADERS = {
+  overview: async()=>({summary: await json('/v1/dashboard/summary'), alerts: await json('/v1/dashboard/alerts?limit=6')}),
+  orders: async()=>({orders: await json('/v1/orders?limit=25')}),
+  catalog: async()=>{ const d = await gql(`query($s:String,$c:String,$o:Boolean){ products(search:$s,category:$c,includeArchived:$o,limit:60){ productId name category priceCents status stock description } categories }`,
+      {s:S.q||null,c:S.cat||null,o:S.showOff}); return {products:d.products, categories:d.categories}; },
+  logistics: async()=>{ const d={lake: await json('/v1/dashboard/lakehouse'), alerts: await json('/v1/dashboard/alerts?limit=15')};
+    if(has('admin','logistics')){ try{ const [st,pr]=await Promise.all([json('/v1/inventory'), gql('{ products(limit:50){ productId name } }')]);
+      const nm=Object.fromEntries(pr.products.map(p=>[p.productId,p.name])); d.stock=st.map(x=>({...x,name:nm[x.product_id]||('Produit '+x.product_id)})).sort((a,b)=>a.product_id-b.product_id); }catch(e){ d.stock=null; } }
+    return d; },
+  observability: async()=>({obs: await json('/v1/dashboard/observability')}),
+  access: async()=>({users: await json('/v1/admin/users')}),
+};
+async function load(){
+  if(!S.auth || S.busy) return; S.busy=true;
+  try { Object.assign(S.data, await LOADERS[S.tab](), {}); S.err[S.tab]=null; S.last=new Date(); }
+  catch(e){ S.err[S.tab] = e.message; }
+  S.busy=false; paint();
+}
+
+/* ---------- vues ---------- */
+function viewOverview(){
+  const s=S.data.summary; if(!s) return empty('overview');
+  const K=[['orders',"Commandes aujourd'hui",s.orders_today.toLocaleString('fr-FR'),`${s.paid_orders} payées · ${s.failed_payments} paiements refusés`,'Fenêtres de 1 min calculées par Spark Streaming depuis le topic Kafka market.orders.'],
+    ['revenue',"Chiffre d'affaires du jour",EUR(s.revenue_cents),`${s.page_views.toLocaleString('fr-FR')} pages vues`,'Somme des commandes payées (événements order_paid).'],
+    ['basket','Panier moyen',EUR(s.avg_basket_cents),`${s.add_to_cart} ajouts au panier`,"Chiffre d'affaires ÷ commandes payées."],
+    ['stockout','Taux de rupture de stock',s.stockout_rate_pct==null?'indisponible':String(s.stockout_rate_pct).replace('.',',')+' %',s.critical_products==null?'service Stock injoignable':s.critical_products+' produit(s) critique(s)','Lu avec l’API du service Stock (références à 0 / total).']];
+  const sel=K.find(k=>k[0]===S.kpi), max=Math.max(1,...s.hourly_orders.map(h=>h.orders));
+  const bars=s.hourly_orders.map(h=>`<div class="bar"><b style="height:${Math.round(h.orders/max*110)+2}px"></b>${esc(h.hour)}</div>`).join('')||'<p class="sub">Aucune donnée encore : le flux démarre, patientez ~1 min.</p>';
+  const tone={critique:['p-bad','Critique'],attention:['p-warn','Attention'],surveillance:['p-grey','Sous surveillance']};
+  const stock=s.stock_watch.map(w=>`<tr><td><b>${esc(w.name)}</b></td><td class="mono">${w.quantity}</td><td class="mono">${w.sales_per_hour??'—'} / h</td><td class="mono">${w.minutes_to_stockout!=null?Math.round(w.minutes_to_stockout)+' min':'—'}</td><td><span class="pill ${tone[w.status][0]}">${tone[w.status][1]}</span></td></tr>`).join('');
+  return `<div class="grid kpis">${K.map(k=>`<button class="kpi ${S.kpi===k[0]?'sel':''}" data-act="kpi" data-id="${k[0]}"><span class="l">${k[1]}</span><span class="v">${esc(k[2])}</span><span class="d" style="color:var(--mut)">${esc(k[3])}</span></button>`).join('')}</div>
+   <div class="detail"><b>${sel[1]}</b> — ${sel[4]}</div>
+   <div class="grid two"><div class="grid" style="align-content:start">
+     <div class="card"><h2>Commandes par heure</h2><div class="bars">${bars}</div></div>
+     <div class="card"><h2>Produits en tension de stock</h2><div class="scroll"><table class="tbl"><thead><tr><th>Produit</th><th>Stock</th><th>Vente / h</th><th>Rupture dans</th><th>Statut</th></tr></thead><tbody>${stock||'<tr><td colspan=5 class=sub>Aucun produit en tension.</td></tr>'}</tbody></table></div></div></div>
+   <div class="card" style="align-self:start"><h2>Alertes temps réel</h2>${alertList(S.data.alerts)}</div></div>`;
+}
+const SEV={critical:'#DC2626',warning:'#B45309',info:'#2563EB'};
+function alertList(a){ if(!a) return ''; if(!a.length) return '<p class="sub">Aucune alerte.</p>';
+  return `<div class="list">${a.map(x=>`<div class="it"><span class="dot" style="background:${SEV[x.severity]||'#2563EB'};margin-top:5px"></span><div>${esc(x.title)}<small>${ago(x.age_seconds)}${x.occurrences>1?` · active depuis ${ago(x.since_seconds).replace('il y a ','')} (${x.occurrences} relevés)`:''}</small>${x.warehouse_products&&x.warehouse_products.top?`<small>Le remplissent : ${x.warehouse_products.top.map(p=>esc(p.name)+' ('+p.quantity+')').join(', ')}</small><small>Stock le plus bas : ${x.warehouse_products.low.map(p=>esc(p.name)+' ('+p.quantity+')').join(', ')}</small>`:''}</div></div>`).join('')}</div>`; }
+const ago = s => s<60?`il y a ${s} s`:s<3600?`il y a ${Math.round(s/60)} min`:`il y a ${Math.round(s/3600)} h`;
+function empty(t){ return S.err[t]?`<div class="note">Erreur : ${esc(S.err[t])}</div>`:'<p class="sub">Chargement…</p>'; }
+
+function viewOrders(){
+  const o=S.data.orders; if(!o) return empty('orders');
+  const rows=o.map(x=>{ const st=STATUS[x.status]||[x.status,'grey']; return `<tr><td class="mono">${esc(x.ref)}</td><td><b>${esc(x.customer_name||('Client #'+x.customer_id))}</b></td><td class="mono">${EUR(x.total_cents)}</td><td><span class="pill p-${st[1]}">${st[0]}</span>${x.failure_reason?` <small class="sub">${esc(x.failure_reason)}</small>`:''}</td><td style="color:var(--mut)">${new Date(x.created_at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td></tr>`; }).join('');
+  return `<div class="card"><div class="row space"><h2>Commandes récentes</h2>${has('admin')?'<div class="row"><button class="btn" data-act="quick-ok">+ Commande valide (89,99 €)</button><button class="btn" data-act="quick-ko">+ Commande refusée &gt; 200 € (saga)</button><button class="btn pri" data-act="neworder">+ Commande sur mesure</button></div>':''}</div>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Référence</th><th>Client</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="sub">Lecture : admin, analyst, logistics. Création : admin ou compte de service (403 sinon). Une commande > 200 € est refusée par le service Paiement.</p></div>`;
+}
+function viewCatalog(){
+  const d=S.data.products; if(!d) return empty('catalog'); const w=has('admin','catalog_manager');
+  const cards=d.map(p=>`<div class="prod ${p.status==='active'?'':'off'}"><h3>${esc(p.name)}</h3><div class="c">${esc(p.category)} · <span class="mono">#${p.productId}</span> ${p.status==='active'?'':'<span class="pill p-grey">archivé</span>'}</div>
+    <div class="pr"><span class="mono"><b>${EUR(p.priceCents)}</b></span><span class="c">Stock ${p.stock ?? '—'}</span></div>
+    ${w?`<div class="row" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${p.productId}">Modifier</button><button class="btn sm" data-act="toggle" data-id="${p.productId}" data-st="${p.status}">${p.status==='active'?'Archiver':'Réactiver'}</button><button class="btn sm dng" data-act="del" data-id="${p.productId}">Supprimer</button></div>`:''}</div>`).join('');
+  return `<div class="card"><div class="row space tools" style="margin-bottom:14px"><div class="row" style="flex:1;min-width:0">
+    <input type="search" id="q" placeholder="Rechercher un produit" value="${esc(S.q)}" aria-label="Rechercher">
+    <select id="cat" aria-label="Catégorie"><option value="">Toutes catégories</option>${(S.data.categories||[]).map(c=>`<option ${S.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+    ${w?`<label class="row" style="gap:6px;font-size:13px"><input type="checkbox" id="off" ${S.showOff?'checked':''}> Voir les archivés</label>`:''}</div>
+    ${w?'<button class="btn pri" data-act="new">+ Nouveau produit</button>':''}</div>
+    ${w?'':'<div class="note" style="margin-bottom:14px">Lecture seule : seuls admin et catalog_manager modifient le catalogue (403 sinon).</div>'}
+    ${d.length?`<div class="pgrid">${cards}</div>`:'<p class="sub">Aucun produit ne correspond.</p>'}
+    <p class="sub" style="margin-top:14px">${d.length} produit(s). Un produit déjà commandé ne se supprime pas : il est archivé.</p></div>`;
+}
+function stockCard(){
+  if(!has('admin','logistics') || !S.data.stock) return '';
+  const rows=S.data.stock.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td class="mono">${x.quantity}</td><td><span class="pill ${x.quantity<=10?'p-warn':'p-ok'}">${x.quantity<=10?'Stock bas':'Nominal'}</span></td><td><button class="btn sm" data-act="stock" data-id="${x.product_id}">Ajuster</button></td></tr>`).join('');
+  return `<div class="card"><h2>Stock par produit (service Stock, PUT /v1/inventory)</h2><div class="scroll"><table class="tbl"><thead><tr><th>Produit</th><th>Quantité totale</th><th>Niveau</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p class="sub">« Ajuster » fixe la quantité d'un produit dans un entrepôt. Réservé à admin et logistics (403 sinon).</p></div>`;
+}
+function viewLogistics(){
+  const l=S.data.lake; if(!l) return empty('logistics');
+  const wh=l.warehouse_fill.map(w=>{ const hot=w.fill_pct>90; return `<tr><td><b>Entrepôt #${w.warehouse_id}</b></td><td style="min-width:140px"><div class="track"><div class="fill" style="width:${Math.min(100,w.fill_pct)}%;background:${hot?'var(--warn)':'#15803D'}"></div></div></td><td class="mono">${w.fill_pct} %</td><td class="mono">${w.units}/${w.capacity}</td><td><span class="pill ${hot?'p-warn':'p-ok'}">${hot?'Saturation proche':'Nominal'}</span></td></tr>`; }).join('');
+  const zone=['raw','staging','curated','consumption'], ds=l.datasets;
+  const cat=ds.map(x=>`<tr><td class="mono">${esc(x.dataset)}</td><td><span class="pill p-info">${esc(x.zone)}</span></td><td class="mono">${x.row_count?.toLocaleString('fr-FR')}</td><td class="mono">v${x.delta_version ?? '?'}</td><td>${esc(x.owner)}</td><td class="mono">${x.quality_score!=null?x.quality_score+' %':'—'}</td><td class="sub">${esc((x.upstream||[]).join(', ')||'source externe')}</td></tr>`).join('');
+  const q=l.quality.filter(r=>r.failed>0).map(r=>`<tr><td class="mono">${esc(r.dataset)}</td><td class="mono">${esc(r.rule)}</td><td class="mono">${r.failed} / ${r.checked}</td><td class="mono">${r.pass_rate} %</td></tr>`).join('');
+  return `<div class="grid two"><div class="grid" style="align-content:start">
+    <div class="card"><h2>Entrepôts — remplissage (calculé en streaming)</h2><div class="scroll"><table class="tbl"><tbody>${wh||'<tr><td class=sub>En attente des premiers mouvements de stock…</td></tr>'}</tbody></table></div><p class="sub">Alerte au-dessus de 90 %.</p></div>
+    ${stockCard()}
+    <div class="card"><h2>Data lake — catalogue de données (${ds.length} jeux, zones ${zone.join(' → ')})</h2><div class="scroll"><table class="tbl"><thead><tr><th>Jeu de données</th><th>Zone</th><th>Lignes</th><th>Version Delta</th><th>Propriétaire</th><th>Qualité</th><th>Origine</th></tr></thead><tbody>${cat||'<tr><td colspan=7 class=sub>Le premier lot batch arrive dans ~2 min.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><h2>Contrôles qualité — règles en échec (dernier lot)</h2><div class="scroll"><table class="tbl"><thead><tr><th>Jeu</th><th>Règle</th><th>Lignes en échec</th><th>Taux de réussite</th></tr></thead><tbody>${q||'<tr><td colspan=4 class=sub>Aucune anomalie.</td></tr>'}</tbody></table></div><p class="sub">Les lignes en échec sont conservées dans le bucket « quarantine » avec la règle violée.</p></div></div>
+    <div class="card" style="align-self:start"><h2>Alertes (rupture de stock, saturation, paiements)</h2>${alertList(S.data.alerts)}</div></div>`;
+}
+function viewObs(){
+  const o=S.data.obs; if(!o) return empty('observability');
+  if(!o.available) return '<div class="note">Prometheus est injoignable : la santé des services ne peut pas être calculée.</div>';
+  const dot={ok:'var(--ok)',degraded:'var(--warn)',down:'var(--bad)'}, lab={ok:['p-ok','Nominal'],degraded:['p-warn','Dégradé'],down:['p-bad','Arrêté']};
+  const rows=o.services.map(s=>`<tr><td><span class="dot" style="background:${dot[s.status]}"></span><b>${esc(s.name)}</b></td><td class="mono">${s.latency_ms!=null?s.latency_ms+' ms':'—'}</td><td class="mono">${s.error_rate_pct!=null?s.error_rate_pct+' %':'—'} · ${s.requests_per_s} req/s</td><td><span class="pill ${lab[s.status][0]}">${lab[s.status][1]}</span></td></tr>`).join('');
+  const p=o.pipeline, pr=p?`<tr><td><span class="dot" style="background:${dot[p.status]}"></span><b>${esc(p.name)}</b></td><td class="mono">retard ${p.lag_messages??'—'} msg</td><td class="mono">${p.throughput_msg_s!=null?p.throughput_msg_s.toFixed(1):'—'} msg/s · dernier batch il y a ${p.seconds_since_last_batch!=null?Math.round(p.seconds_since_last_batch)+' s':'—'}</td><td><span class="pill ${lab[p.status][0]}">${lab[p.status][1]}</span></td></tr>`:'';
+  const br=o.breakers.map(b=>`<span class="pill ${b.state==='closed'?'p-ok':b.state==='open'?'p-bad':'p-warn'}">${esc(b.service)} → ${esc(b.target)} : ${b.state}</span>`).join(' ')||'<span class="sub">—</span>';
+  const pa=o.prometheus_alerts.map(a=>`<div class="it"><span class="dot" style="background:${SEV[a.severity]||'#B45309'};margin-top:5px"></span><div><b>${esc(a.name)}</b> — ${esc(a.summary)}</div></div>`).join('')||'<p class="sub">Aucune alerte Prometheus active.</p>';
+  return `<div class="grid two"><div class="card"><h2>Services & pipelines</h2><div class="scroll"><table class="tbl"><thead><tr><th>Service</th><th>Latence p95</th><th>Erreurs · débit</th><th>Statut</th></tr></thead><tbody>${rows}${pr}</tbody></table></div>
+   <h2 style="margin-top:16px">Disjoncteurs</h2><div class="row">${br}</div></div>
+   <div class="card" style="align-self:start"><h2>Alertes Prometheus</h2><div class="list">${pa}</div>
+   <p class="sub" style="margin-top:12px">Liens : <a href="http://localhost:3000" target="_blank" rel="noopener">Grafana :3000</a> · <a href="http://localhost:16686" target="_blank" rel="noopener">Jaeger :16686</a> · <a href="http://localhost:9090/alerts" target="_blank" rel="noopener">Prometheus :9090</a></p></div></div>`;
+}
+function viewAccess(){
+  const u=S.data.users; if(!u) return empty('access'); const roles=['admin','catalog_manager','analyst','logistics'];
+  const claims=parseJwt(S.auth.access_token), exp=claims.exp?new Date(claims.exp*1000).toLocaleTimeString('fr-FR'):'?';
+  const m=MATRIX.map(([n,v])=>`<tr><td>${n}</td>${v.map(c=>`<td style="text-align:center">${c?'<span class="pill p-ok">oui</span>':'<span style="color:#9CA3AF">—</span>'}</td>`).join('')}</tr>`).join('');
+  const ru=u.map(x=>`<tr><td class="mono">${esc(x.email)}</td><td>${x.roles.map(r=>`<span class="pill p-info">${esc(r)}</span>`).join(' ')}</td></tr>`).join('');
+  return `<div class="grid two"><div class="card"><h2>Matrice des droits</h2><div class="scroll"><table class="tbl"><thead><tr><th>Action</th>${roles.map(r=>`<th>${r}</th>`).join('')}</tr></thead><tbody>${m}</tbody></table></div>
+   <p class="sub">Appliquée à la passerelle (jeton valide, 401) et dans chaque service (rôle suffisant, 403). Votre jeton expire à ${exp} (15 min, renouvelé automatiquement).</p></div>
+   <div class="card" style="align-self:start"><h2>Utilisateurs (auth.users)</h2><div class="scroll"><table class="tbl"><thead><tr><th>Email</th><th>Rôles</th></tr></thead><tbody>${ru}</tbody></table></div></div></div>`;
+}
+const VIEWS={overview:viewOverview,orders:viewOrders,catalog:viewCatalog,logistics:viewLogistics,observability:viewObs,access:viewAccess};
+
+/* ---------- formulaires ---------- */
+function modalHtml(){
+  const f=S.modal; if(!f) return ''; const e=S.formErr, bad=k=>e[k]?'aria-invalid="true"':'', er=k=>`<div class="e">${e[k]?esc(e[k]):''}</div>`;
+  if(f.kind==='order') return `<div class="back" data-act="close-bg"><form class="modal" id="oform" novalidate><h2>Passer une commande</h2>
+    <div class="f2"><div class="f"><label>Client (n°)</label><input name="customer" value="${esc(f.customer)}" inputmode="numeric" ${bad('customer')}>${er('customer')}</div>
+    <div class="f"><label>Quantité</label><input name="qty" value="${esc(f.qty)}" inputmode="numeric" ${bad('qty')}>${er('qty')}</div></div>
+    <div class="f"><label>Produit</label><select name="product">${(S.data.products||[]).map(p=>`<option value="${p.productId}" ${String(f.product)===String(p.productId)?'selected':''}>${esc(p.name)} — ${EUR(p.priceCents)}</option>`).join('')}</select><div class="h">Au-delà de 200 € le paiement sera refusé (règle du service Paiement) : essayez 3 × le casque.</div></div>
+    <div class="row space"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn pri" type="submit">Envoyer</button></div></form></div>`;
+  if(f.kind==='stock') return `<div class="back" data-act="close-bg"><form class="modal" id="sform" novalidate><h2>Ajuster le stock : ${esc(f.name)}</h2>
+    <div class="f"><label>Entrepôt</label><select name="warehouse">${f.wh.map(w=>`<option value="${w.warehouse_id}" ${String(f.warehouse)===String(w.warehouse_id)?'selected':''}>Entrepôt #${w.warehouse_id} (actuellement ${w.quantity})</option>`).join('')}</select></div>
+    <div class="f"><label>Nouvelle quantité *</label><input name="qty" inputmode="numeric" value="${esc(f.qty)}" ${bad('qty')}>${er('qty')}<div class="h">Total actuel du produit : ${f.total}. La quantité saisie remplace celle de l'entrepôt choisi.</div></div>
+    <div class="row space"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn pri" type="submit">Enregistrer</button></div></form></div>`;
+  return `<div class="back" data-act="close-bg"><form class="modal" id="pform" novalidate><h2>${f.id?'Modifier le produit':'Nouveau produit'}</h2>
+    <div class="f"><label>Nom *</label><input name="name" maxlength="80" value="${esc(f.name)}" ${bad('name')}>${er('name')}</div>
+    <div class="f2"><div class="f"><label>Catégorie *</label><input name="category" list="cats" value="${esc(f.category)}" ${bad('category')}><datalist id="cats">${(S.data.categories||[]).map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>${er('category')}</div>
+    <div class="f"><label>Prix (€) *</label><input name="price" inputmode="decimal" value="${esc(f.price)}" placeholder="89,90" ${bad('price')}>${er('price')}</div></div>
+    <div class="f"><label>${f.id?'Stock (géré par le service Stock)':'Stock initial *'}</label><input name="stock" inputmode="numeric" value="${esc(f.stock)}" ${f.id?'disabled':''} ${bad('stock')}>${er('stock')}</div>
+    <div class="row space"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn pri" type="submit">${f.id?'Enregistrer':'Créer le produit'}</button></div></form></div>`;
+}
+const num = s => /^\d+$/.test(String(s).trim()) ? parseInt(s,10) : NaN;
+async function submitProduct(f){
+  const e={}, price=parseFloat(String(f.price).replace(',','.'));
+  if((f.name||'').trim().length<3) e.name='3 caractères minimum.'; if(!(f.category||'').trim()) e.category='Obligatoire.';
+  if(!(price>0)) e.price='Prix supérieur à 0 (ex. 89,90).'; if(!f.id && isNaN(num(f.stock))) e.stock='Entier ≥ 0.';
+  S.formErr=e; if(Object.keys(e).length) return paint();
+  const cents=Math.round(price*100);
+  try{
+    if(f.id){ await gql(`mutation($id:Int!,$i:ProductUpdateInput!){ updateProduct(productId:$id,input:$i){ productId } }`,{id:f.id,i:{name:f.name.trim(),category:f.category.trim(),priceCents:cents}}); toast('Produit modifié (updateProduct)'); }
+    else { await gql(`mutation($i:ProductInput!){ createProduct(input:$i){ productId } }`,{i:{name:f.name.trim(),category:f.category.trim(),priceCents:cents,initialStock:num(f.stock)}}); toast('Produit créé avec sa ligne de stock (createProduct)'); }
+    S.modal=null; load();
+  }catch(err){ toast(err.message, true); }
+}
+async function submitStock(f){
+  const q=num(f.qty); S.formErr={}; if(isNaN(q)||q<0||!Number.isInteger(q)) S.formErr.qty='Entier ≥ 0.'; if(S.formErr.qty){ document.activeElement?.blur?.(); return paint(); }
+  try{ await json('/v1/inventory/'+S.modal.id,{method:'PUT',body:JSON.stringify({warehouse_id:+f.warehouse,quantity:q})});
+    toast(`Stock de « ${S.modal.name} » : entrepôt #${f.warehouse} = ${q}`); S.modal=null; load(); }
+  catch(err){ toast(`${err.status||''} ${err.message}`, true); }
+}
+async function quickOrder(valid){   // démonstration en un clic : 1 casque (89,99 €) ou 2 montres (298 € > 200 € : le paiement est refusé, la saga rend le stock)
+  const lines = valid ? [{product_id:1,quantity:1}] : [{product_id:6,quantity:2}];
+  try{ const o=await json('/v1/orders',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({customer_id:1,lines})});
+    toast(`Commande ${o.ref} : ${(STATUS[o.status]||[o.status])[0]}${o.status==='payment_failed'?' — stock libéré par la compensation':''}`, o.status==='payment_failed'); load(); }
+  catch(err){ toast(`${err.status||''} ${err.message}`, true); }
+}
+async function submitOrder(f){
+  const e={}; if(isNaN(num(f.customer))||num(f.customer)<1) e.customer='Numéro 1–200.'; if(isNaN(num(f.qty))||num(f.qty)<1) e.qty='≥ 1.';
+  S.formErr=e; if(Object.keys(e).length) return paint();
+  try{ const o=await json('/v1/orders',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({customer_id:num(f.customer),lines:[{product_id:+f.product,quantity:num(f.qty)}]})});
+    toast(`Commande ${o.ref} : ${(STATUS[o.status]||[o.status])[0]}`); S.modal=null; load(); }
+  catch(err){ toast(`${err.status||''} ${err.message}`, true); }
+}
+
+/* ---------- rendu ---------- */
+function loginHtml(){
+  return `<div class="card login"><div class="brand" style="color:var(--ink);padding:0 0 4px">Market</div><p class="sub" style="margin:0 0 16px">Connexion (service Auth, JWT 15 min). Comptes de démo : admin@market.test, catalog@market.test, analyst@market.test, logistics@market.test — mot de passe : voir DEMO_USER_PASSWORD dans .env.</p>
+   <form id="lform" novalidate><div class="f"><label>Email</label><input name="email" value="admin@market.test" autocomplete="username"></div><div class="f"><label>Mot de passe</label><input name="password" type="password" autocomplete="current-password"><div class="e" id="lerr"></div></div><button class="btn pri" style="width:100%">Se connecter</button></form></div>`;
+}
+function shell(){
+  const allowed=TAB_ROLES[role()]||['overview']; if(!allowed.includes(S.tab)) S.tab=allowed[0]; const t=TABS.find(x=>x.id===S.tab);
+  return `<div class="app"><aside class="side"><div class="brand">Market</div><nav class="nav">${TABS.filter(x=>allowed.includes(x.id)).map(x=>`<button class="${x.id===S.tab?'on':''}" data-act="tab" data-id="${x.id}">${x.label}</button>`).join('')}</nav>
+   <div class="side-foot">${esc(S.auth.email||'')}<br><b>${esc(S.auth.roles.join(', '))}</b><br><a class="btn sm" href="/" style="margin-top:8px;display:inline-block;text-decoration:none">Boutique</a> <button class="btn sm" style="margin-top:8px" data-act="logout">Déconnexion</button></div></aside>
+   <main class="main"><div class="top"><div><h1 class="title">${t.title}</h1><div class="sub">${t.sub}</div></div><span class="live"><i></i>Données réelles · maj ${S.last?S.last.toLocaleTimeString('fr-FR'):'…'}</span></div>
+   ${S.err[S.tab]&&S.data[Object.keys(S.data)[0]]?`<div class="note">${S.err[S.tab]==='HTTP 403'?'403 — votre rôle n’a pas accès à cette ressource.':esc(S.err[S.tab])}</div>`:''}
+   <div id="view">${S.err[S.tab]&&!hasData()?`<div class="note">${S.err[S.tab]==='HTTP 403'?'403 — votre rôle n’a pas accès à cette ressource.':'Erreur : '+esc(S.err[S.tab])}</div>`:VIEWS[S.tab]()}</div></main></div><div id="modal">${modalHtml()}</div>`;
+}
+const hasData = () => ({overview:'summary',orders:'orders',catalog:'products',logistics:'lake',observability:'obs',access:'users'}[S.tab] in S.data);
+function render(){ $('#root').innerHTML = S.auth ? shell() : loginHtml(); }
+function paint(){   // repeint sans perdre la saisie en cours (recherche, formulaire ouvert)
+  if(!S.auth) return render();
+  const ae=document.activeElement; if(S.modal && ae && ae.closest && ae.closest('#modal')){ $('#view') && ($('#view').innerHTML = VIEWS[S.tab]()); return; }
+  const sel = ae && ae.id==='q' ? [ae.selectionStart] : null; render(); if(sel){ const q=$('#q'); q.focus(); q.setSelectionRange(sel[0],sel[0]); }
+}
+
+document.addEventListener('click', async ev=>{
+  const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, id=b.dataset.id;
+  if(a==='close-bg' && ev.target!==b) return;
+  if(a==='tab'){ S.tab=id; S.q=''; S.cat=''; render(); load(); }
+  else if(a==='kpi'){ S.kpi=id; paint(); }
+  else if(a==='logout') logout();
+  else if(a==='new'){ S.modal={kind:'product',name:'',category:'',price:'',stock:'20'}; S.formErr={}; paint(); }
+  else if(a==='neworder'){ S.modal={kind:'order',customer:'1',qty:'1',product:(S.data.products||[{productId:1}])[0].productId}; S.formErr={}; if(!S.data.products) S.data.products=(await gql('{ products(limit:50){ productId name priceCents } }')).products; paint(); }
+  else if(a==='quick-ok'||a==='quick-ko'){ await quickOrder(a==='quick-ok'); }
+  else if(a==='edit'){ const p=S.data.products.find(x=>x.productId==id); S.modal={kind:'product',id:p.productId,name:p.name,category:p.category,price:(p.priceCents/100).toFixed(2).replace('.',','),stock:p.stock}; S.formErr={}; paint(); }
+  else if(a==='stock'){ try{ const d=await json('/v1/inventory/'+id); const nm=(S.data.stock.find(x=>x.product_id==id)||{}).name||('Produit '+id);
+      S.modal={kind:'stock',id:+id,name:nm,wh:d.warehouses,total:d.quantity,warehouse:d.warehouses[0]?.warehouse_id,qty:String(d.warehouses[0]?.quantity??0)}; S.formErr={}; paint(); }catch(e){ toast(e.message,true); } }
+  else if(a==='toggle'){ try{ await gql(b.dataset.st==='active'?'mutation($id:Int!){ archiveProduct(productId:$id){ productId } }':'mutation($id:Int!){ restoreProduct(productId:$id){ productId } }',{id:+id}); toast('Statut modifié'); load(); }catch(e){ toast(e.message,true); } }
+  else if(a==='del'){ if(!confirm('Supprimer ce produit ? (archivé s’il a déjà été commandé)')) return; try{ const d=await gql('mutation($id:Int!){ deleteProduct(productId:$id){ message } }',{id:+id}); toast(d.deleteProduct.message); load(); }catch(e){ toast(e.message,true); } }
+  else if(a==='close'||a==='close-bg'){ S.modal=null; S.formErr={}; paint(); }
+});
+document.addEventListener('submit', async ev=>{
+  ev.preventDefault(); const f=Object.fromEntries(new FormData(ev.target));
+  if(ev.target.id==='lform'){
+    const r=await fetch('/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});
+    if(!r.ok){ $('#lerr').textContent = r.status===429?'Trop de tentatives, patientez.':'Identifiants invalides (401).'; return; }
+    S.auth={...(await r.json()),email:f.email}; save(); if(!isStaff()){ location.replace('/'); return; } S.tab='overview'; S.data={}; render(); load();
+  } else if(ev.target.id==='pform') submitProduct({...S.modal,...f});
+  else if(ev.target.id==='oform') submitOrder({...S.modal,...f});
+  else if(ev.target.id==='sform') submitStock({...S.modal,...f});
+});
+document.addEventListener('change', ev=>{ if(ev.target.name==='warehouse' && S.modal?.kind==='stock'){ const w=S.modal.wh.find(x=>String(x.warehouse_id)===ev.target.value); S.modal.warehouse=ev.target.value; S.modal.qty=String(w?w.quantity:0); const i=document.querySelector('#sform [name=qty]'); if(i) i.value=S.modal.qty; } });
+let tmr; document.addEventListener('input', ev=>{
+  if(ev.target.id==='q'||ev.target.id==='cat'||ev.target.id==='off'){ S.q=$('#q').value; S.cat=$('#cat').value; S.showOff=!!$('#off')?.checked; clearTimeout(tmr); tmr=setTimeout(load,250); }
+});
+document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && S.modal){ S.modal=null; paint(); } });
+const isStaff = () => (S.auth?.roles||[]).some(r=>r!=='customer');
+if(S.auth && !isStaff()) location.replace('/');
+render(); if(S.auth) load(); setInterval(()=>{ if(S.auth && !S.modal && document.visibilityState==='visible') load(); }, 3000);
+</script></body></html>

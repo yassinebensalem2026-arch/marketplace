@@ -1,0 +1,2 @@
+uvicorn[standard]==0.30.6
+bcrypt==4.2.0

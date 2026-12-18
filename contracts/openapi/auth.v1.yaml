@@ -1,0 +1,63 @@
+openapi: 3.0.3
+info: {title: Market — Auth API, version: 1.0.0, description: "Authentification (JWT 15 min) et gestion des utilisateurs/rôles. Contrat écrit avant le code."}
+servers: [{url: http://localhost:8080}]
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}}}
+    TokenResponse:
+      type: object
+      required: [access_token, token_type, expires_in, roles]
+      properties:
+        access_token: {type: string}
+        refresh_token: {type: string, nullable: true}
+        token_type: {type: string, example: Bearer}
+        expires_in: {type: integer, example: 900}
+        roles: {type: array, items: {type: string, enum: [admin, catalog_manager, analyst, logistics, service_account]}}
+    User: {type: object, properties: {id: {type: integer}, email: {type: string}, roles: {type: array, items: {type: string}}, is_service: {type: boolean}, active: {type: boolean}}}
+paths:
+  /v1/auth/login:
+    post:
+      summary: Connexion (email + mot de passe) -> JWT. 403 pour un compte technique.
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [email, password], properties: {email: {type: string}, password: {type: string}}}}}}
+      responses:
+        "200": {description: Jetons, content: {application/json: {schema: {$ref: "#/components/schemas/TokenResponse"}}}}
+        "401": {description: Identifiants invalides}
+        "403": {description: Compte technique}
+  /v1/auth/refresh:
+    post:
+      summary: Nouveau jeton d'accès à partir du jeton de renouvellement
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [refresh_token], properties: {refresh_token: {type: string}}}}}}
+      responses: {"200": {description: Jeton}, "401": {description: Jeton invalide ou expiré}}
+  /v1/auth/service-token:
+    post:
+      summary: Jeton court (5 min, rôle service_account) pour un compte technique
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [client_id, client_secret], properties: {client_id: {type: string}, client_secret: {type: string}}}}}}
+      responses: {"200": {description: Jeton}, "401": {description: Identifiants invalides}}
+  /v1/auth/verify:
+    get:
+      summary: Vérifie signature et expiration (appelé par la gateway, auth_request)
+      security: [{bearerAuth: []}]
+      responses: {"204": {description: Valide (en-têtes X-User-Id, X-User-Roles)}, "401": {description: Jeton absent, invalide ou expiré}}
+  /v1/auth/me:
+    get:
+      summary: Identité du jeton courant
+      security: [{bearerAuth: []}]
+      responses: {"200": {description: Identité}, "401": {description: Non identifié}}
+  /v1/admin/users:
+    get:
+      summary: Liste des utilisateurs (admin)
+      security: [{bearerAuth: []}]
+      responses: {"200": {description: Utilisateurs}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}
+    post:
+      summary: Crée un utilisateur (admin)
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [email, password, roles], properties: {email: {type: string}, password: {type: string, minLength: 8}, roles: {type: array, items: {type: string}}}}}}}
+      responses: {"201": {description: Créé}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "409": {description: Email existant}, "422": {description: Rôle inconnu}}
+  /v1/admin/roles:
+    post:
+      summary: Attribue un rôle à un utilisateur (admin)
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [user_id, role], properties: {user_id: {type: integer}, role: {type: string}}}}}}
+      responses: {"200": {description: Utilisateur mis à jour}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "404": {description: Utilisateur inconnu}, "422": {description: Rôle inconnu}}

@@ -1,0 +1,58 @@
+groups:
+  - name: market
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~".*-service"} == 0
+        for: 15s
+        labels: {severity: critical}
+        annotations: {summary: "Le service {{ $labels.job }} ne répond plus"}
+      - alert: HighErrorRate
+        expr: sum by (service) (rate(http_requests_total{status=~"5.."}[1m])) / sum by (service) (rate(http_requests_total[1m])) > 0.05
+        for: 30s
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.service }} : plus de 5 % d'erreurs 5xx"}
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le, service) (rate(http_request_duration_seconds_bucket[1m]))) > 1
+        for: 30s
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.service }} : latence p95 > 1 s"}
+      - alert: CircuitBreakerOpen
+        expr: circuit_breaker_state == 1
+        for: 5s
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.service }} a coupé ses appels vers {{ $labels.target }} (disjoncteur ouvert)"}
+      - alert: StreamStalled
+        expr: time() - max(spark_stream_last_batch_timestamp_seconds) > 60
+        for: 30s
+        labels: {severity: critical}
+        annotations: {summary: "Spark Streaming n'a traité aucun micro-batch depuis plus de 60 s"}
+      - alert: KafkaStreamLagHigh
+        expr: sum(spark_stream_lag_messages) > 1000
+        for: 30s
+        labels: {severity: warning}
+        annotations: {summary: "Retard de consommation Kafka supérieur à 1000 messages"}
+      - alert: OutboxBacklog
+        expr: outbox_pending_events > 200
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.service }} : événements en attente de publication Kafka"}
+      - alert: KafkaBrokerDown
+        expr: absent(kafka_brokers) or kafka_brokers < 1
+        for: 15s
+        labels: {severity: critical}
+        annotations: {summary: "Aucun broker Kafka n'est visible par l'exporter"}
+      - alert: KafkaProducerErrors
+        expr: sum by (client) (increase(kafka_producer_errors_total[1m])) > 0
+        for: 10s
+        labels: {severity: warning}
+        annotations: {summary: "Le producteur {{ $labels.client }} échoue à publier sur Kafka"}
+      - alert: OutboxRelayFailing
+        expr: sum by (service) (increase(outbox_relay_failures_total[1m])) > 3
+        for: 10s
+        labels: {severity: warning}
+        annotations: {summary: "Le relais outbox de {{ $labels.service }} échoue : événements non publiés"}
+      - alert: KafkaTopicSilent
+        expr: sum by (topic) (rate(kafka_topic_partition_current_offset{topic=~"market.orders|market.stock"}[5m])) == 0
+        for: 3m
+        labels: {severity: warning}
+        annotations: {summary: "Plus aucun message sur {{ $labels.topic }} depuis 3 minutes"}

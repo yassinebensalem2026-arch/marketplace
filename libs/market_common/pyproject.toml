@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "market-common"
+version = "1.0.0"
+description = "Socle commun des microservices Market : sécurité JWT/RBAC, résilience, métriques, traces, outbox Kafka"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115",
+  "httpx>=0.27",
+  "tenacity>=9.0",
+  "pyjwt>=2.9",
+  "prometheus-client>=0.20",
+  "psycopg[binary,pool]>=3.2",
+  "confluent-kafka>=2.5",
+  "opentelemetry-api>=1.27",
+  "opentelemetry-sdk>=1.27",
+  "opentelemetry-exporter-otlp-proto-http>=1.27",
+  "opentelemetry-instrumentation-fastapi>=0.48b0",
+  "opentelemetry-instrumentation-httpx>=0.48b0",
+]
+
+[tool.setuptools.packages.find]
+include = ["market_common*"]

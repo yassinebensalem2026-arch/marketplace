@@ -1,0 +1,28 @@
+openapi: 3.0.3
+info: {title: Market — Dashboard API, version: 1.0.0, description: "Agrège les données affichées par les écrans : tout provient de Spark, PostgreSQL, Prometheus (aucune valeur écrite à la main)."}
+servers: [{url: http://localhost:8080}]
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+paths:
+  /v1/dashboard/summary:
+    get:
+      summary: Chiffres du jour, commandes heure par heure, produits en tension de stock
+      security: [{bearerAuth: []}]
+      responses: {"200": {description: Synthèse}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}
+  /v1/dashboard/alerts:
+    get:
+      summary: Alertes temps réel (rupture de stock proche, saturation entrepôt, pic d'échecs de paiement)
+      security: [{bearerAuth: []}]
+      parameters: [{name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 10}}]
+      responses: {"200": {description: Alertes (plus récentes d'abord)}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}
+  /v1/dashboard/observability:
+    get:
+      summary: Santé de chaque service et du pipeline Kafka (admin, analyst)
+      security: [{bearerAuth: []}]
+      responses: {"200": {description: Santé calculée depuis Prometheus}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}
+  /v1/dashboard/lakehouse:
+    get:
+      summary: Catalogue de données, rapport qualité, remplissage calculé en streaming (admin, analyst, logistics)
+      security: [{bearerAuth: []}]
+      responses: {"200": {description: Lakehouse}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}

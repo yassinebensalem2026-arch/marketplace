@@ -1,0 +1,54 @@
+openapi: 3.0.3
+info: {title: Market — Orders API, version: 1.0.0, description: "Création et lecture des commandes. Une commande touche 3 services (Catalogue, Stock, Paiement) : Saga avec compensation."}
+servers: [{url: http://localhost:8080}]
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}}}
+    OrderLine: {type: object, required: [product_id, quantity], properties: {product_id: {type: integer, minimum: 1}, quantity: {type: integer, minimum: 1, maximum: 100}}}
+    OrderCreate: {type: object, required: [customer_id, lines], properties: {customer_id: {type: integer, minimum: 1}, lines: {type: array, minItems: 1, maxItems: 20, items: {$ref: "#/components/schemas/OrderLine"}}}}
+    Order:
+      type: object
+      required: [id, ref, customer_id, status, total_cents, created_at]
+      properties:
+        id: {type: integer}
+        ref: {type: string, example: "#48291"}
+        customer_id: {type: integer}
+        customer_name: {type: string, nullable: true}
+        status: {type: string, enum: [pending, paid, preparing, delivered, payment_failed, rejected]}
+        total_cents: {type: integer, description: "Montant en centimes d'euro"}
+        failure_reason: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        lines: {type: array, items: {type: object}}
+paths:
+  /v1/orders:
+    post:
+      summary: Crée une commande (admin, service_account, customer pour la boutique). Idempotente via l'en-tête Idempotency-Key.
+      description: "201 = commande traitée (statut final `paid` ou `payment_failed` : un refus de paiement est un résultat métier, pas une erreur HTTP). 200 = même Idempotency-Key rejouée : la commande existante est renvoyée, le stock n'est pas réservé une seconde fois. 409 = stock insuffisant. 503 = service aval indisponible."
+      security: [{bearerAuth: []}]
+      parameters: [{name: Idempotency-Key, in: header, required: false, schema: {type: string, maxLength: 100}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/OrderCreate"}}}}
+      responses:
+        "200": {description: Rejeu idempotent}
+        "201": {description: Commande traitée, content: {application/json: {schema: {$ref: "#/components/schemas/Order"}}}}
+        "401": {description: Non identifié}
+        "403": {description: Rôle insuffisant}
+        "404": {description: Client inconnu}
+        "409": {description: Stock insuffisant}
+        "422": {description: Requête invalide ou produit indisponible}
+        "503": {description: Service aval indisponible (circuit breaker, timeout)}
+    get:
+      summary: Commandes récentes (admin, analyst, logistics, service_account, customer pour ses propres commandes)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 20}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: customer_id, in: query, schema: {type: integer}}
+      responses: {"200": {description: Liste (plus récentes d'abord), content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Order"}}}}}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}
+  /v1/orders/{order_id}:
+    get:
+      summary: Détail d'une commande avec ses lignes
+      security: [{bearerAuth: []}]
+      parameters: [{name: order_id, in: path, required: true, schema: {type: integer}}]
+      responses: {"200": {description: Commande}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "404": {description: Introuvable}}

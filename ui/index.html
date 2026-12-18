@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market — Audio, sport et voyage</title>
+<meta name="description" content="Market : casques, chaussures, accessoires et bagages. Parcourez le catalogue, connectez-vous pour commander.">
+<style>
+  :root { --ink:#1B1F2A; --muted:#667085; --line:#E4E2DC; --bg:#F7F6F3; --card:#fff; --accent:#2F5BEA; --accent-dark:#2447B8; --ok:#17794A; --bad:#B42318; --warn:#B54708;
+          --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font-family:var(--sans); color:var(--ink); background:var(--bg); line-height:1.45; }
+  button,input,a { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); }
+  .bar { display:flex; align-items:center; gap:14px; padding:12px 20px; max-width:1100px; margin:0 auto; }
+  .logo { font-size:21px; font-weight:800; letter-spacing:-.03em; text-decoration:none; }
+  .logo span { color:var(--accent); }
+  .nav { display:flex; gap:2px; }
+  .nav button, .nav a { border:0; background:none; padding:8px 12px; border-radius:8px; color:var(--muted); font-weight:500; text-decoration:none; }
+  .nav .on { background:#EEF2FF; color:var(--accent); }
+  .sp { flex:1; }
+  .who { font-size:13px; color:var(--muted); }
+  .btn { border:1px solid var(--line); background:#fff; padding:8px 14px; border-radius:8px; font-weight:500; text-decoration:none; display:inline-block; }
+  .btn:hover { border-color:#C9C6BC; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover { background:var(--accent-dark); }
+  .btn.big { padding:12px 22px; font-size:16px; border-radius:10px; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .cartbtn { position:relative; }
+  .badge { position:absolute; top:-7px; right:-7px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--accent); color:#fff; font-size:12px; display:grid; place-items:center; }
+
+  .hero { background:linear-gradient(135deg,#1B1F2A 0%,#2B3A67 100%); color:#fff; }
+  .hero .wrap { padding-top:56px; padding-bottom:56px; display:grid; gap:18px; max-width:760px; margin:0; margin-left:max(20px, calc((100vw - 1100px)/2 + 20px)); }
+  .hero h1 { margin:0; font-size:clamp(30px,5vw,46px); line-height:1.1; letter-spacing:-.03em; }
+  .hero p { margin:0; font-size:18px; color:#CBD2E6; max-width:560px; }
+  .hero .cta { display:flex; gap:12px; flex-wrap:wrap; margin-top:6px; }
+  .hero .btn.ghost { background:transparent; border-color:#5D6B9A; color:#fff; }
+  .perks { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; padding:22px 0; }
+  .perk { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .perk b { display:block; margin-bottom:2px; }
+  .perk span { font-size:14px; color:var(--muted); }
+
+  main { padding:8px 0 70px; }
+  h2 { font-size:24px; letter-spacing:-.02em; margin:22px 0 14px; }
+  .tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:18px; }
+  .tools input { flex:1; min-width:200px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { border:1px solid var(--line); background:#fff; padding:6px 12px; border-radius:999px; font-size:14px; }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .tile { height:160px; display:grid; place-items:center; font-size:40px; font-weight:700; color:#fff; position:relative; overflow:hidden; }
+  .tile img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .body { padding:14px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .cat { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .name { font-weight:600; }
+  .desc { font-size:14px; color:var(--muted); flex:1; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; }
+  .price { font-weight:700; font-size:18px; }
+  .stock { font-size:12px; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .note { font-size:13px; color:var(--muted); }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th,td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); font-size:14px; }
+  th { color:var(--muted); font-weight:500; background:#FAFAF8; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .pill.ok { background:#ECFDF3; } .pill.bad { background:#FEF3F2; } .pill.warn { background:#FFFAEB; } .pill.info { background:#EEF2FF; color:var(--accent); } .pill.grey { background:#F2F4F7; color:var(--muted); }
+
+  .veil { position:fixed; inset:0; background:rgba(16,24,40,.35); z-index:9; display:none; }
+  .veil.on { display:block; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:min(400px,100%); background:#fff; border-left:1px solid var(--line); box-shadow:-8px 0 24px rgba(0,0,0,.08); transform:translateX(100%); transition:transform .2s; z-index:10; display:flex; flex-direction:column; }
+  .drawer.open { transform:none; }
+  .drawer h3 { margin:0; padding:16px 18px; border-bottom:1px solid var(--line); font-size:18px; display:flex; justify-content:space-between; align-items:center; }
+  .lines { flex:1; overflow:auto; padding:8px 18px; }
+  .line { display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .qty { display:inline-flex; align-items:center; gap:6px; }
+  .qty button { width:26px; height:26px; border:1px solid var(--line); background:#fff; border-radius:6px; }
+  .foot { padding:16px 18px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px; }
+  .total { display:flex; justify-content:space-between; font-weight:700; font-size:18px; }
+  .result { padding:12px; border-radius:8px; font-size:14px; }
+  .result.ok { background:#ECFDF3; } .result.bad { background:#FEF3F2; } .result.warn { background:#FFFAEB; }
+
+  .modal { position:fixed; inset:0; z-index:12; display:none; place-items:center; padding:16px; }
+  .modal.on { display:grid; }
+  .box { width:min(420px,100%); background:#fff; border-radius:14px; padding:24px; position:relative; box-shadow:0 20px 50px rgba(0,0,0,.2); }
+  .box h3 { margin:0 0 4px; font-size:22px; }
+  .box label { display:block; font-size:13px; color:var(--muted); margin:14px 0 4px; }
+  .box input { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  .box .x { position:absolute; top:10px; right:12px; border:0; background:none; font-size:20px; color:var(--muted); }
+  .err { color:var(--bad); font-size:14px; min-height:20px; margin-top:10px; }
+
+  footer { border-top:1px solid var(--line); background:#fff; padding:22px 0; color:var(--muted); font-size:14px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:8px; font-size:14px; z-index:20; opacity:0; pointer-events:none; transition:opacity .2s; }
+  .toast.on { opacity:1; }
+  @media (max-width:640px){ .who{display:none} .nav{display:none} }
+</style>
+</head>
+<body>
+<header><div class="bar" id="bar"></div></header>
+<div id="app"></div>
+<footer><div class="wrap"><span>Market · projet pédagogique, aucune commande réelle.</span><a href="#produits" style="color:inherit">Retour aux produits</a></div></footer>
+
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" aria-label="Panier"></aside>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* Accueil public : le catalogue se consulte sans compte (GET /v1/public/products).
+   Commander exige un compte CLIENT connecté. Le personnel (admin, catalogue, analyste, logistique) est envoyé vers /console.html. */
+const S = { auth:null, products:[], cat:'Tous', q:'', cart:{}, view:'shop', orders:[], idem:null, result:null, busy:false, loginErr:'', after:null };
+const EUR = n => (n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const STATUS = {pending:['En cours','info'],paid:['Payée','ok'],preparing:['En préparation','info'],delivered:['Livrée','grey'],payment_failed:['Paiement refusé','bad'],rejected:['Stock insuffisant','warn']};
+const COLORS = ['#2F5BEA','#7A3FD0','#C2410C','#0E7490','#15803D','#BE185D'];
+const colorOf = c => COLORS[[...String(c)].reduce((a,ch)=>a+ch.charCodeAt(0),0) % COLORS.length];
+const isStaff = () => (S.auth?.roles||[]).some(r=>r!=='customer');
+
+try { S.auth = JSON.parse(sessionStorage.getItem('auth')||'null'); } catch(e){}      // même session que la console
+try { S.cart = JSON.parse(sessionStorage.getItem('cart')||'{}'); } catch(e){}
+const saveAuth = () => sessionStorage.setItem('auth', JSON.stringify(S.auth));
+const saveCart = () => sessionStorage.setItem('cart', JSON.stringify(S.cart));
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),2800); }
+
+/* ---------- authentification ---------- */
+async function login(email, password){
+  const r = await fetch('/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  if(!r.ok) throw new Error(r.status===429 ? 'Trop de tentatives, réessayez dans un instant.' : 'Email ou mot de passe incorrect.');
+  S.auth = {...(await r.json()), email}; saveAuth();
+}
+async function refresh(){
+  if(!S.auth?.refresh_token) return false;
+  const r = await fetch('/v1/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.auth.refresh_token})});
+  if(!r.ok) return false;
+  S.auth = {...S.auth, ...(await r.json())}; saveAuth(); return true;
+}
+async function api(path, opts={}, retry=true){
+  const r = await fetch(path,{...opts,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.auth.access_token,...(opts.headers||{})}});
+  if(r.status===401 && retry && await refresh()) return api(path,opts,false);
+  if(r.status===401){ logout(); throw new Error('Session expirée, reconnectez-vous.'); }
+  return r;
+}
+function logout(){ S.auth=null; S.orders=[]; S.result=null; sessionStorage.removeItem('auth'); if(S.view==='orders') S.view='shop'; render(); }
+
+/* ---------- données ---------- */
+async function loadProducts(){
+  const r = await fetch('/v1/public/products?limit=100'); if(!r.ok) throw new Error('Catalogue indisponible');
+  S.products = await r.json();
+}
+async function loadOrders(){ if(!S.auth || isStaff()) return; const r = await api('/v1/orders?limit=20'); if(r.ok) S.orders = await r.json(); }
+
+/* ---------- panier ---------- */
+const cartLines = () => Object.entries(S.cart).map(([id,q])=>({p:S.products.find(p=>p.productId==id), q})).filter(l=>l.p);
+const cartCount = () => cartLines().reduce((a,l)=>a+l.q,0);
+const cartTotal = () => cartLines().reduce((a,l)=>a+l.q*l.p.priceCents,0);
+function add(id, d=1){
+  const p = S.products.find(x=>x.productId==id); if(!p) return;
+  const q = (S.cart[id]||0)+d;
+  if(q<=0) delete S.cart[id]; else if(p.stock!=null && q>p.stock){ toast('Stock maximum atteint'); return; } else S.cart[id]=q;
+  S.idem = null; S.result = null; saveCart(); render();
+}
+async function checkout(){
+  if(S.busy || !cartCount()) return;
+  if(!S.auth){ S.after='checkout'; closeCart(); openLogin('Connectez-vous pour valider votre commande.'); return; }
+  if(isStaff()){ S.result = {kind:'warn', text:'Ce compte est un compte du personnel. Connectez-vous avec un compte client pour commander.'}; renderDrawer(); return; }
+  S.busy = true; renderDrawer();
+  S.idem = S.idem || crypto.randomUUID();          // même clé en cas de nouvel essai : jamais deux commandes pour un seul clic
+  const lines = cartLines().map(l=>({product_id:l.p.productId, quantity:l.q}));
+  try{
+    const r = await api('/v1/orders',{method:'POST',headers:{'Idempotency-Key':S.idem},body:JSON.stringify({customer_id:1,lines})});
+    const b = await r.json().catch(()=>({}));
+    if(r.status===409){ S.result = {kind:'warn', text:'Stock insuffisant pour un des articles. Ajustez votre panier.'}; }
+    else if(r.status===403){ S.result = {kind:'bad', text:'Ce compte ne peut pas commander.'}; }
+    else if(!r.ok){ S.result = {kind:'bad', text:b.message || ('Erreur '+r.status)}; }
+    else if(b.status==='payment_failed'){ S.result = {kind:'bad', text:`Commande ${b.ref} : paiement refusé (montant au-dessus de 200 €). Le stock a été libéré.`}; S.cart={}; S.idem=null; saveCart(); }
+    else { S.result = {kind:'ok', text:`Commande ${b.ref} confirmée et payée : ${EUR(b.total_cents)}.`}; S.cart={}; S.idem=null; saveCart(); }
+    await loadProducts().catch(()=>{}); await loadOrders().catch(()=>{});
+  }catch(e){ S.result = {kind:'bad', text:e.message}; }
+  S.busy = false; render();
+}
+
+/* ---------- rendu ---------- */
+function renderBar(){
+  $('#bar').innerHTML = `<a class="logo" href="/">Market<span>.</span></a>
+    <nav class="nav"><button class="${S.view==='shop'?'on':''}" data-view="shop">Produits</button>${S.auth && !isStaff() ? `<button class="${S.view==='orders'?'on':''}" data-view="orders">Mes commandes</button>`:''}</nav>
+    <span class="sp"></span>
+    ${S.auth ? `<span class="who">${esc(S.auth.email||'')}</span>` : ''}
+    ${S.auth && isStaff() ? '<a class="btn" href="/console.html">Tableau de bord</a>' : ''}
+    <button class="btn cartbtn" id="opencart">Panier${cartCount()?`<span class="badge">${cartCount()}</span>`:''}</button>
+    ${S.auth ? '<button class="btn" id="logout">Déconnexion</button>' : '<button class="btn primary" id="openlogin">Se connecter</button>'}`;
+}
+function shopView(){
+  const cats = ['Tous', ...new Set(S.products.map(p=>p.category))];
+  const list = S.products.filter(p=>(S.cat==='Tous'||p.category===S.cat) && (S.q==='' || (p.name+' '+(p.description||'')).toLowerCase().includes(S.q.toLowerCase())));
+  return `<section class="hero"><div class="wrap">
+      <h1>Audio, sport et voyage, au même endroit.</h1>
+      <p>Parcourez tout le catalogue librement. Créez votre commande en quelques clics : il suffit d'être connecté pour la valider.</p>
+      <div class="cta"><a class="btn primary big" href="#produits">Voir les produits</a>${S.auth?'':'<button class="btn ghost big" id="openlogin2">Se connecter</button>'}</div></div></section>
+    <div class="wrap"><div class="perks">
+      <div class="perk"><b>Stock en direct</b><span>Les quantités affichées se mettent à jour toutes les quelques secondes.</span></div>
+      <div class="perk"><b>Commande vérifiée</b><span>Chaque commande est confirmée ou annulée automatiquement, le stock est rendu en cas de refus.</span></div>
+      <div class="perk"><b>Suivi simple</b><span>Retrouvez le statut de vos commandes dans « Mes commandes ».</span></div></div>
+    <main id="produits"><h2>Nos produits</h2>
+    <div class="tools"><input id="q" type="search" placeholder="Rechercher un produit" value="${esc(S.q)}" aria-label="Rechercher">
+      <div class="chips">${cats.map(c=>`<button class="chip ${c===S.cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+    ${S.products.length===0 ? '<div class="empty">Chargement du catalogue…</div>' : list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<div class="empty">Aucun produit ne correspond.</div>'}
+    </main></div>`;
+}
+function card(p){
+  const out = p.stock===0;
+  const st = p.stock==null ? '<span class="stock note">Stock indisponible</span>' : out ? '<span class="stock bad">Rupture de stock</span>' : p.stock<=5 ? `<span class="stock warn">Plus que ${p.stock}</span>` : '<span class="stock ok">En stock</span>';
+  return `<article class="card"><div class="tile" style="background:${colorOf(p.category)}"><img src="/img/${p.productId}.jpg" alt="${esc(p.name)}" onerror="if(this.dataset.f){this.remove()}else{this.dataset.f=1;this.src='/img/${p.productId}.svg'}">${esc(p.name.trim()[0]||'?')}</div>
+    <div class="body"><div class="cat">${esc(p.category)}</div><div class="name">${esc(p.name)}</div><div class="desc">${esc(p.description||'')}</div>
+    <div class="row"><span class="price">${EUR(p.priceCents)}</span>${st}</div>
+    <button class="btn primary" data-add="${p.productId}" ${out?'disabled':''}>Ajouter au panier</button></div></article>`;
+}
+function ordersView(){
+  return `<div class="wrap"><main><h2>Mes commandes</h2>${!S.orders.length ? '<div class="empty">Aucune commande pour le moment.</div>' :
+  `<table><thead><tr><th>Commande</th><th>Date</th><th>Total</th><th>Statut</th></tr></thead><tbody>${S.orders.map(o=>{
+    const [l,k]=STATUS[o.status]||[o.status,'grey'];
+    return `<tr><td>${esc(o.ref)}</td><td>${new Date(o.created_at).toLocaleString('fr-FR')}</td><td>${EUR(o.total_cents)}</td><td><span class="pill ${k}">${esc(l)}</span></td></tr>`;}).join('')}</tbody></table>`}</main></div>`;
+}
+function renderDrawer(){
+  const L = cartLines();
+  $('#drawer').innerHTML = `<h3>Mon panier <button class="btn" id="closecart" aria-label="Fermer">✕</button></h3>
+    <div class="lines">${L.length ? L.map(l=>`<div class="line"><div><div class="name">${esc(l.p.name)}</div><div class="note">${EUR(l.p.priceCents)} l'unité</div></div>
+      <div class="price" style="font-size:15px">${EUR(l.q*l.p.priceCents)}</div>
+      <div class="qty"><button data-dec="${l.p.productId}" aria-label="Moins">−</button><span>${l.q}</span><button data-inc="${l.p.productId}" aria-label="Plus">+</button></div>
+      <button class="btn" data-del="${l.p.productId}" style="justify-self:end;padding:2px 8px;font-size:13px">Retirer</button></div>`).join('') : '<div class="empty">Votre panier est vide.</div>'}</div>
+    <div class="foot">${S.result ? `<div class="result ${S.result.kind}">${esc(S.result.text)}</div>` : ''}
+      <div class="total"><span>Total</span><span>${EUR(cartTotal())}</span></div>
+      <div class="note">${S.auth ? 'Le paiement est refusé au-dessus de 200 € (règle de démonstration).' : 'Connexion demandée à la validation. Votre panier est conservé.'}</div>
+      <button class="btn primary big" id="checkout" ${(!L.length||S.busy)?'disabled':''}>${S.busy?'Envoi…':S.auth?'Passer la commande':'Se connecter pour commander'}</button></div>`;
+}
+function render(){
+  renderBar();
+  $('#app').innerHTML = S.view==='orders' && S.auth && !isStaff() ? ordersView() : shopView();
+  renderDrawer();
+}
+function openCart(){ $('#drawer').classList.add('open'); $('#veil').classList.add('on'); }
+function closeCart(){ $('#drawer').classList.remove('open'); if(!$('#modal').classList.contains('on')) $('#veil').classList.remove('on'); }
+function openLogin(msg){
+  S.loginErr='';
+  $('#mbox').innerHTML = `<button class="x" id="closelogin" aria-label="Fermer">×</button><h3 id="mt">Connexion</h3><p class="note" style="margin:0">${esc(msg||'Accédez à votre compte client.')}</p>
+    <form id="lf"><label for="em">Email</label><input id="em" type="email" value="customer@market.test" required autocomplete="username">
+    <label for="pw">Mot de passe</label><input id="pw" type="password" required autocomplete="current-password" placeholder="DEMO_USER_PASSWORD (fichier .env)">
+    <div class="err" id="le" role="alert"></div><button class="btn primary big" style="width:100%" type="submit">Se connecter</button></form>
+    <p class="note" style="margin:12px 0 0">Démo : compte client <b>customer@market.test</b>. Le personnel utilise son compte pour accéder au tableau de bord.</p>`;
+  $('#modal').classList.add('on'); $('#veil').classList.add('on'); setTimeout(()=>$('#pw')?.focus(),30);
+}
+function closeLogin(){ $('#modal').classList.remove('on'); if(!$('#drawer').classList.contains('open')) $('#veil').classList.remove('on'); }
+
+document.addEventListener('click', async e=>{
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.add){ add(t.dataset.add); toast('Ajouté au panier'); }
+  else if(t.dataset.inc) add(t.dataset.inc,1);
+  else if(t.dataset.dec) add(t.dataset.dec,-1);
+  else if(t.dataset.del){ delete S.cart[t.dataset.del]; S.idem=null; saveCart(); render(); }
+  else if(t.dataset.cat){ S.cat=t.dataset.cat; render(); }
+  else if(t.dataset.view){
+    if(t.dataset.view==='orders'){ await loadOrders().catch(()=>{}); }
+    S.view=t.dataset.view; render(); window.scrollTo(0,0);
+  }
+  else if(t.id==='opencart') openCart();
+  else if(t.id==='closecart') closeCart();
+  else if(t.id==='checkout') checkout();
+  else if(t.id==='openlogin' || t.id==='openlogin2') openLogin();
+  else if(t.id==='closelogin') closeLogin();
+  else if(t.id==='logout') logout();
+});
+$('#veil').addEventListener('click', ()=>{ closeCart(); closeLogin(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeCart(); closeLogin(); } });
+document.addEventListener('input', e=>{ if(e.target.id==='q'){ S.q=e.target.value; const pos=e.target.selectionStart; render(); const q=$('#q'); q.focus(); q.setSelectionRange(pos,pos); } });
+document.addEventListener('submit', async e=>{
+  if(e.target.id!=='lf') return; e.preventDefault();
+  try{
+    await login($('#em').value, $('#pw').value);
+    if(isStaff()){ location.href='/console.html'; return; }       // admins et personnel : tableau de bord
+    closeLogin(); await loadOrders().catch(()=>{}); render(); toast('Connecté');
+    if(S.after==='checkout'){ S.after=null; openCart(); }
+  }catch(err){ $('#le').textContent = err.message; }
+});
+
+/* Mise à jour automatique : stock (public) et commandes (si connecté) toutes les 5 s, sans recharger la page. */
+let lastSig = '';
+setInterval(async ()=>{
+  if(S.busy || document.hidden) return;
+  try{
+    await loadProducts(); if(S.view==='orders') await loadOrders();
+    for(const [id,q] of Object.entries(S.cart)){           // le stock a baissé : on ajuste le panier
+      const p = S.products.find(x=>x.productId==id);
+      if(!p || p.stock===0){ delete S.cart[id]; toast('Un article du panier n\'est plus disponible'); }
+      else if(p.stock!=null && q>p.stock){ S.cart[id]=p.stock; toast('Quantité ajustée au stock restant'); }
+    }
+    saveCart();
+    const sig = JSON.stringify([S.products, S.orders, S.cart]);
+    if(sig!==lastSig){ lastSig=sig; if(document.activeElement?.id!=='q' && !$('#modal').classList.contains('on')) render(); }
+  }catch(e){}
+}, 5000);
+
+(async function start(){
+  render();
+  try{ await loadProducts(); }catch(e){ toast('Catalogue indisponible, réessayez.'); }
+  if(S.auth && !isStaff()) await loadOrders().catch(()=>{});
+  render();
+})();
+</script>
+</body>
+</html>

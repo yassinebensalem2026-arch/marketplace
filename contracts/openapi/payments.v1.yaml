@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info: {title: Market — Payments API, version: 1.0.0, description: "Encaissement. Règle de l'exemple : refus au-dessus de 200 EUR. Idempotent par order_id. Service interne : non exposé par la gateway."}
+servers: [{url: http://payments-service:8000}]
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+paths:
+  /v1/payments:
+    post:
+      summary: Encaisse une commande (service_account, admin)
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [order_id, amount_cents], properties: {order_id: {type: integer}, amount_cents: {type: integer, minimum: 1}}}}}}
+      responses: {"200": {description: Rejeu idempotent}, "201": {description: "Décision : approved ou refused (refus = résultat métier)"}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "422": {description: Requête invalide}, "503": {description: Indisponible (panne injectée)}}
+  /v1/payments/{order_id}:
+    get:
+      summary: Paiement d'une commande
+      security: [{bearerAuth: []}]
+      parameters: [{name: order_id, in: path, required: true, schema: {type: integer}}]
+      responses: {"200": {description: Paiement}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "404": {description: Introuvable}}
+  /v1/payments/chaos/config:
+    get:
+      summary: Panne injectée courante (admin)
+      security: [{bearerAuth: []}]
+      responses: {"200": {description: Configuration}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}
+    post:
+      summary: Injecte latence / erreurs pour la démonstration (admin)
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {latency_ms: {type: integer}, error_rate: {type: number}, duration_s: {type: integer, description: "Durée de la panne simulée en secondes (défaut 300) ; retour automatique à la normale ensuite"}}}}}}
+      responses: {"200": {description: Configuration appliquée}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "422": {description: Requête invalide}}

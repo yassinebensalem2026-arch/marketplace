@@ -1,0 +1,64 @@
+openapi: 3.0.3
+info: {title: Market — Inventory API, version: 1.0.0, description: "Stock par entrepôt, réservations (Saga) et taux de remplissage des entrepôts."}
+servers: [{url: http://localhost:8080}]
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}}}
+    Warehouse:
+      type: object
+      properties: {id: {type: integer}, name: {type: string}, capacity_units: {type: integer}, used_units: {type: integer}, fill_rate_pct: {type: number}, status: {type: string, enum: [normal, saturation_proche]}}
+paths:
+  /v1/inventory:
+    get:
+      summary: Stock total par produit (filtres product_ids, max_quantity)
+      security: [{bearerAuth: []}]
+      parameters: [{name: product_ids, in: query, schema: {type: string}}, {name: max_quantity, in: query, schema: {type: integer}}]
+      responses: {"200": {description: Niveaux de stock}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "422": {description: Paramètre invalide}}
+  /v1/inventory/{product_id}:
+    get:
+      summary: Stock d'un produit par entrepôt (+ ever_reserved)
+      security: [{bearerAuth: []}]
+      parameters: [{name: product_id, in: path, required: true, schema: {type: integer}}]
+      responses: {"200": {description: Détail}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "404": {description: Inconnu}}
+    put:
+      summary: Fixe la quantité d'un produit dans un entrepôt (admin, logistics, service_account)
+      security: [{bearerAuth: []}]
+      parameters: [{name: product_id, in: path, required: true, schema: {type: integer}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [quantity], properties: {warehouse_id: {type: integer, default: 1}, quantity: {type: integer, minimum: 0}}}}}}
+      responses: {"200": {description: Niveau de stock}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "404": {description: Entrepôt inconnu}, "422": {description: Requête invalide}}
+    delete:
+      summary: Supprime le stock d'un produit jamais commandé (admin, service_account)
+      security: [{bearerAuth: []}]
+      parameters: [{name: product_id, in: path, required: true, schema: {type: integer}}]
+      responses: {"204": {description: Supprimé}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "404": {description: Inconnu}, "409": {description: Produit déjà commandé}}
+  /v1/inventory/reservations:
+    post:
+      summary: Réserve du stock pour une commande — atomique et idempotente par order_id
+      security: [{bearerAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [order_id, lines], properties: {order_id: {type: integer}, lines: {type: array, items: {type: object, required: [product_id, quantity], properties: {product_id: {type: integer}, quantity: {type: integer}}}}}}}}}
+      responses: {"200": {description: Réservation déjà existante (rejeu)}, "201": {description: Réservée}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "409": {description: Stock insuffisant ou réservation déjà annulée}, "422": {description: Requête invalide}}
+  /v1/inventory/reservations/{order_id}/release:
+    post:
+      summary: Compensation de la Saga — rend le stock réservé (idempotent)
+      security: [{bearerAuth: []}]
+      parameters: [{name: order_id, in: path, required: true, schema: {type: integer}}]
+      responses: {"200": {description: Libéré (ou déjà libéré)}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "409": {description: Réservation déjà confirmée}}
+  /v1/inventory/reservations/{order_id}/confirm:
+    post:
+      summary: Confirme la réservation après paiement accepté
+      security: [{bearerAuth: []}]
+      parameters: [{name: order_id, in: path, required: true, schema: {type: integer}}]
+      responses: {"200": {description: Confirmée}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}
+  /v1/warehouses:
+    get:
+      summary: Entrepôts et taux de remplissage (stock ÷ capacité). Statut saturation_proche au-dessus de 90 %.
+      security: [{bearerAuth: []}]
+      responses: {"200": {description: Entrepôts, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Warehouse"}}}}}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}}
+  /v1/warehouses/{warehouse_id}/stock:
+    get:
+      summary: Produits stockés dans un entrepôt, du plus gros stock au plus petit (sert aux détails d'une alerte de saturation).
+      security: [{bearerAuth: []}]
+      parameters: [{name: warehouse_id, in: path, required: true, schema: {type: integer}}]
+      responses: {"200": {description: Produits de l'entrepôt}, "401": {description: Non identifié}, "403": {description: Rôle insuffisant}, "404": {description: Entrepôt inconnu}}

@@ -1,0 +1,59 @@
+# Contrat GraphQL du service Catalogue (écrit AVANT le code, voir tests/test_contracts.py).
+# Version de l'API : endpoint /graphql ; évolutions additives uniquement (pas de /v2 nécessaire tant qu'on n'enlève rien).
+# Sécurité : jeton JWT « Authorization: Bearer ». Lecture : tout rôle authentifié.
+# Écriture (mutations) : admin et catalog_manager ; sinon l'erreur GraphQL a pour message "FORBIDDEN: ...".
+
+scalar JSON
+
+type Product {
+  productId: Int!
+  name: String!
+  description: String
+  category: String!
+  priceCents: Int!
+  currency: String!
+  status: String!          # "active" | "inactive" (archivé)
+  attributes: JSON!        # caractéristiques propres à la catégorie (autonomie, pointure, ...)
+  stock: Int               # lu auprès du service Stock ; null si le service Stock est indisponible
+  createdAt: String!
+  updatedAt: String!
+}
+
+input ProductInput {
+  name: String!
+  category: String!
+  priceCents: Int!
+  description: String
+  attributes: JSON
+  initialStock: Int!       # crée aussi la ligne de stock (saga : produit annulé si le stock échoue)
+}
+
+input ProductUpdateInput {
+  name: String
+  category: String
+  priceCents: Int
+  description: String
+  attributes: JSON
+}
+
+type DeleteResult {
+  productId: Int!
+  deleted: Boolean!
+  archived: Boolean!       # vrai si le produit déjà commandé a été archivé au lieu d'être supprimé
+  message: String!
+}
+
+type Query {
+  products(search: String, category: String, includeArchived: Boolean = false, limit: Int = 50, offset: Int = 0): [Product!]!
+  product(productId: Int!): Product
+  productsByIds(ids: [Int!]!): [Product!]!
+  categories: [String!]!
+}
+
+type Mutation {
+  createProduct(input: ProductInput!): Product!
+  updateProduct(productId: Int!, input: ProductUpdateInput!): Product!
+  archiveProduct(productId: Int!): Product!
+  restoreProduct(productId: Int!): Product!
+  deleteProduct(productId: Int!): DeleteResult!
+}

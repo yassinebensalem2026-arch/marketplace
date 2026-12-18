@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://market.example/events/envelope.schema.json",
+  "title": "Enveloppe commune des événements Market (tous les topics Kafka)",
+  "type": "object",
+  "required": ["event_id", "event_type", "event_time", "producer", "schema_version", "payload"],
+  "properties": {
+    "event_id": {"type": "string", "format": "uuid", "description": "Identifiant unique : sert à dédupliquer (at-least-once)."},
+    "event_type": {"enum": ["order_paid", "order_payment_failed", "order_rejected", "stock_changed", "delivery_status_changed", "page_view", "add_to_cart", "search"]},
+    "event_time": {"type": "string", "format": "date-time", "description": "Heure métier (UTC) : sert au fenêtrage et au watermark."},
+    "producer": {"type": "string"},
+    "schema_version": {"const": 1},
+    "payload": {"type": "object"}
+  },
+  "allOf": [
+    {"if": {"properties": {"event_type": {"enum": ["order_paid", "order_payment_failed", "order_rejected"]}}},
+     "then": {"properties": {"payload": {"required": ["order_id", "customer_id", "total_cents", "status", "lines"]}}}},
+    {"if": {"properties": {"event_type": {"const": "stock_changed"}}},
+     "then": {"properties": {"payload": {"required": ["product_id", "warehouse_id", "delta", "quantity_after", "reason", "warehouse_units", "warehouse_capacity"]}}}},
+    {"if": {"properties": {"event_type": {"const": "delivery_status_changed"}}},
+     "then": {"properties": {"payload": {"required": ["order_id", "status"]}}}}
+  ]
+}

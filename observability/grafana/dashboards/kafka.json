@@ -1,0 +1,1034 @@
+{
+ "uid": "market-kafka",
+ "title": "Market — Kafka (cluster, partitions, consommateurs)",
+ "schemaVersion": 39,
+ "version": 2,
+ "refresh": "5s",
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 101,
+   "type": "row",
+   "title": "1 · Cluster Kafka : l'essentiel en un coup d'œil",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 102,
+   "type": "stat",
+   "title": "Brokers",
+   "description": "Nombre de serveurs Kafka joignables. Ici 1 (développement) ; en production on en aurait au moins 3.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "kafka_brokers",
+     "legendFormat": "Brokers",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 103,
+   "type": "stat",
+   "title": "Topics",
+   "description": "Nombre de topics métier (hors topics internes de Kafka).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 3,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "count(kafka_topic_partitions{topic!~\"__.*\"})",
+     "legendFormat": "Topics",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 104,
+   "type": "stat",
+   "title": "Partitions (total)",
+   "description": "Somme des partitions de tous les topics métier. Plus il y a de partitions, plus on peut lire en parallèle.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum(kafka_topic_partitions{topic!~\"__.*\"})",
+     "legendFormat": "Partitions (total)",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 105,
+   "type": "stat",
+   "title": "Groupes de consommateurs Kafka",
+   "description": "Groupes qui lisent Kafka avec des offsets enregistrés dans le broker (hors Spark, qui garde ses offsets dans ses checkpoints).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 9,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "count(count by (consumergroup) (kafka_consumergroup_members)) or vector(0)",
+     "legendFormat": "Groupes de consommateurs Kafka",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 106,
+   "type": "stat",
+   "title": "Consommateurs Spark actifs",
+   "description": "Requêtes Spark Structured Streaming en cours : chacune est un consommateur Kafka. Doit être supérieur à 0 quand le streaming tourne.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum(spark_stream_active_queries) or vector(0)",
+     "legendFormat": "Consommateurs Spark actifs",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 107,
+   "type": "stat",
+   "title": "Messages stockés",
+   "description": "Messages actuellement conservés dans les topics métier (dernier offset moins premier offset).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 15,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum(kafka_topic_partition_current_offset{topic!~\"__.*\"}) - sum(kafka_topic_partition_oldest_offset{topic!~\"__.*\"})",
+     "legendFormat": "Messages stockés",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 108,
+   "type": "stat",
+   "title": "Retard de lecture Spark",
+   "description": "Messages publiés mais pas encore lus par Spark. Proche de 0 = Spark suit le rythme ; qui monte = Spark est en retard.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 500
+       },
+       {
+        "color": "red",
+        "value": 5000
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum(clamp_min(sum by (topic) (kafka_topic_partition_current_offset{topic!~\"__.*\"}) - on(topic) max by (topic) (last_over_time(spark_stream_processed_offset[1h])), 0)) or vector(0)",
+     "legendFormat": "Retard de lecture Spark",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 109,
+   "type": "stat",
+   "title": "Partitions sous-répliquées",
+   "description": "Partitions dont toutes les copies ne sont pas à jour. Doit rester à 0, sinon risque de perte de données.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 21,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum(kafka_topic_partition_under_replicated_partition{topic!~\"__.*\"}) or vector(0)",
+     "legendFormat": "Partitions sous-répliquées",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 110,
+   "type": "row",
+   "title": "2 · Topics et partitions : comment les messages sont répartis",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 111,
+   "type": "bargauge",
+   "title": "Partitions par topic",
+   "description": "Nombre de partitions de chaque topic : l'unité de parallélisme de Kafka.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "kafka_topic_partitions{topic!~\"__.*\"}",
+     "legendFormat": "{{topic}}",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 112,
+   "type": "bargauge",
+   "title": "Messages stockés par topic",
+   "description": "Volume de messages conservés dans chaque topic.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 6,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (topic) (kafka_topic_partition_current_offset{topic!~\"__.*\"} - kafka_topic_partition_oldest_offset{topic!~\"__.*\"})",
+     "legendFormat": "{{topic}}",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 113,
+   "type": "bargauge",
+   "title": "Messages par partition (équilibre)",
+   "description": "Une répartition équilibrée entre partitions évite qu'une seule soit surchargée.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 6,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "targets": [
+    {
+     "expr": "kafka_topic_partition_current_offset{topic!~\"__.*\"}",
+     "legendFormat": "{{topic}} · partition {{partition}}",
+     "refId": "A",
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 114,
+   "type": "timeseries",
+   "title": "Répliques à jour (ISR) et répliques attendues",
+   "description": "Les deux courbes doivent être identiques. Un écart signifie qu'une copie des données a pris du retard ou qu'un broker est tombé.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 24,
+    "h": 6
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum(kafka_topic_partition_in_sync_replica{topic!~\"__.*\"})",
+     "legendFormat": "répliques à jour",
+     "refId": "A"
+    },
+    {
+     "expr": "sum(kafka_topic_partition_replicas{topic!~\"__.*\"})",
+     "legendFormat": "répliques attendues",
+     "refId": "B"
+    }
+   ]
+  },
+  {
+   "id": 115,
+   "type": "row",
+   "title": "3 · Production : ce qui est envoyé dans Kafka",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Messages envoyés par seconde, par topic",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 21,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ops"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset[1m]))",
+     "legendFormat": "{{topic}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Débit d'écriture de chaque topic."
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Événements publiés par seconde, par service (outbox)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 21,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ops"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "sum by (service, topic) (rate(outbox_published_total[1m]))",
+     "legendFormat": "{{service}} → {{topic}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Débit de publication de chaque microservice via la table outbox."
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Erreurs d'envoi du producteur (par minute)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "sum by (client) (increase(kafka_producer_errors_total[1m]))",
+     "legendFormat": "{{client}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Doit rester à 0. Une erreur signale un broker injoignable ou un message refusé."
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Latence d'envoi du producteur (95e centile)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 29,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le, client) (rate(kafka_producer_send_seconds_bucket[1m])))",
+     "legendFormat": "{{client}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Temps pour que Kafka confirme un message. Au-delà de quelques centaines de ms : Kafka est lent."
+  },
+  {
+   "id": 116,
+   "type": "row",
+   "title": "4 · Consommation : qui lit et avec quel retard",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 37,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Spark : messages lus par seconde, par requête",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 38,
+    "w": 8,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ops"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "sum by (query) (spark_stream_input_rows_per_second)",
+     "legendFormat": "{{query}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Débit de lecture de chaque requête de streaming (une requête = un consommateur)."
+  },
+  {
+   "id": 8,
+   "type": "stat",
+   "title": "Spark : retard de lecture (messages)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 38,
+    "w": 8,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "sum(clamp_min(sum by (topic) (kafka_topic_partition_current_offset{topic!~\"__.*\"}) - on(topic) max by (topic) (last_over_time(spark_stream_processed_offset[1h])), 0)) or vector(0)",
+     "legendFormat": "retard",
+     "refId": "A"
+    }
+   ],
+   "description": "Messages en attente de lecture par Spark."
+  },
+  {
+   "id": 10,
+   "type": "timeseries",
+   "title": "Spark : secondes depuis le dernier micro-batch",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 38,
+    "w": 8,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "time() - max by (query) (spark_stream_last_batch_timestamp_seconds)",
+     "legendFormat": "{{query}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Si ce chiffre grimpe sans cesse, Spark est bloqué ou arrêté."
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "Retard des groupes de consommateurs Kafka (hors Spark)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 45,
+    "w": 12,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag)",
+     "legendFormat": "{{consumergroup}} {{topic}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Messages non lus par groupe et par topic."
+  },
+  {
+   "id": 117,
+   "type": "timeseries",
+   "title": "Membres actifs par groupe de consommateurs",
+   "description": "Nombre de consommateurs connectés dans chaque groupe. Plus de membres que de partitions = certains restent inactifs.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 45,
+    "w": 12,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "targets": [
+    {
+     "expr": "sum by (consumergroup) (kafka_consumergroup_members)",
+     "legendFormat": "{{consumergroup}}",
+     "refId": "A"
+    }
+   ]
+  },
+  {
+   "id": 118,
+   "type": "row",
+   "title": "5 · Fiabilité : file d'envoi (outbox)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 52,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Événements en attente dans l'outbox",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 53,
+    "w": 12,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "sum by (service) (outbox_pending_events)",
+     "legendFormat": "{{service}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Événements écrits en base mais pas encore publiés dans Kafka. Doit rester proche de 0."
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Échecs du relais outbox (par minute)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 53,
+    "w": 12,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "expr": "sum by (service) (increase(outbox_relay_failures_total[1m]))",
+     "legendFormat": "{{service}}",
+     "refId": "A"
+    }
+   ],
+   "description": "Doit rester à 0. Les événements non publiés sont retentés."
+  }
+ ],
+ "templating": {
+  "list": []
+ },
+ "description": "Santé et trafic de Kafka : brokers, topics, partitions, consommateurs, retard, production."
+}
